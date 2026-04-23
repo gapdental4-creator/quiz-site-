@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2 Final Exam Quiz</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --light: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #quiz-container {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            border-bottom: 2px solid var(--light);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            font-size: 1rem;
+        }
+
+        .option:hover:not(.disabled) {
+            border-color: var(--secondary);
+            background-color: #ebf5fb;
+        }
+
+        .option.correct {
+            background-color: var(--success) !important;
+            color: white;
+            border-color: var(--success);
+        }
+
+        .option.wrong {
+            background-color: var(--error) !important;
+            color: white;
+            border-color: var(--error);
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+        }
+
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 1rem;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .reading-context {
+            background: #f9f9f9;
+            padding: 15px;
+            border-left: 4px solid var(--secondary);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="game-screen">
+        <div class="header">
+            <div class="stats">
+                <span id="progress-text">Question 1 of 40</span>
+                <span id="score-text">Score: 0</span>
+            </div>
+            <div class="progress-bar"><div id="progress-fill"></div></div>
+        </div>
+
+        <div id="reading-passage" class="reading-context" style="display:none;"></div>
+        <div class="question-text" id="question">Loading question...</div>
+        
+        <div class="options-container" id="options">
+            </div>
+
+        <div class="controls">
+            <button id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2>Quiz Completed!</h2>
+        <p style="font-size: 1.5rem;">Your Final Score: <span id="final-score">0</span> / 40</p>
+        <button onclick="restartQuiz()">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        // GRAMMAR SECTION [cite: 9-128]
+        { q: "They _______ for months, and they _______ three countries so far.", 
+          options: ["were travelling / went to", "have travelled / have been visiting", "have been travelling / have been to", "travelled / saw"], 
+          correct: 2 },
+        { q: "He must realize we _______ yet! We _______ here for over half an hour staring at him.", 
+          options: ["didn't order / have waited", "didn't order / have been waiting", "haven't ordered / have been waiting", "haven't ordered / have been waited"], 
+          correct: 2 },
+        { q: "How many friends _______ since you started studying here?", 
+          options: ["have you made", "have you been making", "did you make", "have you been made"], 
+          correct: 0 },
+        { q: "Emma would _______ her own shop if she _______ the money.", 
+          options: ["opened / had", "have open / had", "open / had", "had opened / had"], 
+          correct: 2 },
+        { q: "He almost fell from the balcony. I'm sure that if he _______ he _______ his leg or something.", 
+          options: ["falls / would break", "had fallen / would have broken", "had fallen / would break", "fell / would have broken"], 
+          correct: 1 },
+        { q: "I _______ them the task if they _______ more reliable. However, I don't think they're capable of doing it.", 
+          options: ["would set / were", "set / were", "had set / would have been", "will set / were"], 
+          correct: 0 },
+        { q: "The new students hope _______ in many of the school's social activities.", 
+          options: ["including", "being included", "to include", "to be included"], 
+          correct: 3 },
+        { q: "Sam always remembers _______ in the garage so that the car is safe.", 
+          options: ["parking", "being parked", "to park", "to be parked"], 
+          correct: 2 },
+        { q: "Even though his sister was much younger than the other children, Alan demanded _______ the game they were playing.", 
+          options: ["including", "being included", "to include", "to be included"], 
+          correct: 3 },
+        { q: "Only half of the exercises _______; the rest _______ by Saturday.", 
+          options: ["have done / will be finished", "were done / are going to be finished", "done / have been finished", "have been done / will have been finished"], 
+          correct: 3 },
+        { q: "The government _______ precautions against the hunters to protect the elephants, because they _______ extinct.", 
+          options: ["has to be taken / are being becoming", "has to take / are becoming", "has to be taken / are becoming", "has to take / are become"], 
+          correct: 1 },
+        { q: "The policeman _______ the drivers and their vehicles _______.", 
+          options: ["questioned / searched", "was questioned / were searched", "questioned / were searched", "was questioned / had searched"], 
+          correct: 2 },
+        { q: "Instead of buying a new bicycle, why don't you have your old one _______?", 
+          options: ["fixed", "fix", "to fix", "fixing"], 
+          correct: 0 },
+        { q: "My little girl wants us to let her _______ overnight at her friend's place.", 
+          options: ["stay", "to stay", "stayed", "staying"], 
+          correct: 0 },
+        { q: "We got the computer guy _______ the new software for us.", 
+          options: ["install", "installed", "to install", "installing"], 
+          correct: 2 },
+        { q: "San Francisco, America's romantic city, has always been a heaven for the artists and writers _______ left at least part of their hearts there.", 
+          options: ["where", "who", "whom", "whose"], 
+          correct: 1 },
+        { q: "Martin Stevenson, _______ is my history professor, is very knowledgeable.", 
+          options: ["whom", "who", "which", "whose"], 
+          correct: 1 },
+        { q: "The time _______ I learned the results of the art competition was one of the worst times in my life.", 
+          options: ["which", "what", "whose", "when"], 
+          correct: 3 },
+        { q: "Mistletoe, _______ is believed to have magic powers, is traditionally hung over doorways.", 
+          options: ["that", "whom", "when", "which"], 
+          correct: 3 },
+        { q: "What is the name of the hotel you recommended I stay at _______ visiting Tokyo?", 
+          options: ["which", "what", "whose", "where"], 
+          correct: 3 },
+        // MODALS (Must have / Might have / Can't have) [cite: 130-137]
+        { q: "Sarah _______ been so happy when she found out she was being promoted. (Certainty)", 
+          options: ["must have", "might have", "can't have", "should have"], 
+          correct: 0 },
+        { q: "I had to wait 45 minutes for a bus yesterday. There _______ been an accident or maybe a strike. (Possibility)", 
+          options: ["must have", "might have", "can't have", "won't have"], 
+          correct: 1 },
+        { q: "He _______ bought a new car. He doesn't have any money.", 
+          options: ["must have", "might have", "can't have", "could have"], 
+          correct: 2 },
+        { q: "Andrew did no revision for the exam but he's passed. I think he _______ cheated.", 
+          options: ["must have", "might have", "can't have", "ought to have"], 
+          correct: 0 },
+        { q: "I left my bicycle in front of the library and it's disappeared. Someone _______ stolen it.", 
+          options: ["must have", "might have", "can't have", "needn't have"], 
+          correct: 0 },
+        // INDIRECT SPEECH [cite: 139-143]
+        { q: "Mandy: 'Are the boys reading the book?' -> Mandy asked me if the boys _______ the book.", 
+          options: ["are reading", "were reading", "had read", "read"], 
+          correct: 1 },
+        { q: "Jason: 'Who gave you the laptop?' -> Jason wanted to know who _______ him the laptop.", 
+          options: ["gives", "had given", "has given", "was giving"], 
+          correct: 1 },
+        { q: "Robert: 'Is Tim leaving on Friday?' -> Robert asked me if Tim _______ on Friday.", 
+          options: ["is leaving", "was leaving", "leaves", "has left"], 
+          correct: 1 },
+        { q: "Daniel: 'Will it rain tomorrow?' -> Daniel asked me if it _______ the next day.", 
+          options: ["will rain", "would rain", "rains", "rained"], 
+          correct: 1 },
+        { q: "Jennifer: 'Where do you play football today?' -> Jennifer wanted to know where I played football _______.", 
+          options: ["today", "that day", "yesterday", "tomorrow"], 
+          correct: 1 },
+        // VOCABULARY [cite: 148-168]
+        { q: "It was not possible to _______ his story independently.", 
+          options: ["verify", "reveal", "evolve", "fluctuate"], 
+          correct: 0 },
+        { q: "The council has spent a(n) _______ amount of money on this project.", 
+          options: ["primitive", "enormous", "persistent", "essential"], 
+          correct: 1 },
+        { q: "_______ humans needed to be able to react quickly to escape from dangerous animals.", 
+          options: ["Primitive", "Persistent", "Essential", "Dramatic"], 
+          correct: 0 },
+        { q: "The economic power of many Asian countries has grown _______ in recent years.", 
+          options: ["essentially", "dramatically", "persistently", "primitively"], 
+          correct: 1 },
+        { q: "She is a(n) _______ offender and has been arrested five times this year for shoplifting.", 
+          options: ["persistent", "enormous", "essential", "revealing"], 
+          correct: 0 },
+        { q: "During the emergency, people stocked up on _______ items like candles and medicines.", 
+          options: ["enormous", "essential", "primitive", "fluctuating"], 
+          correct: 1 },
+        { q: "I suppose she will _______ going with you no matter what you say.", 
+          options: ["insist on", "verify", "reveal", "evolve"], 
+          correct: 0 },
+        { q: "He would not _______ where he had hidden her chocolate eggs.", 
+          options: ["reveal", "verify", "fluctuate", "insist"], 
+          correct: 0 },
+        { q: "The changing environments encouraged the new flowering plants to _______ very quickly.", 
+          options: ["evolve", "fluctuate", "reveal", "verify"], 
+          correct: 0 },
+        { q: "Body temperature can _______ if you are ill.", 
+          options: ["fluctuate", "evolve", "insist", "reveal"], 
+          correct: 0 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const questionData = quizData[currentQuestionIndex];
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const nextBtn = document.getElementById('next-btn');
+        const progressText = document.getElementById('progress-text');
+        const progressFill = document.getElementById('progress-fill');
+
+        // Update progress
+        progressText.innerText = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+        progressFill.style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+
+        // Reset UI
+        questionEl.innerText = questionData.q;
+        optionsEl.innerHTML = '';
+        nextBtn.disabled = true;
+
+        // Create options
+        questionData.options.forEach((option, index) => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = `${String.fromCharCode(65 + index)}. ${option}`;
+            div.onclick = () => selectOption(index, div);
+            optionsEl.appendChild(div);
+        });
+    }
+
+    function selectOption(index, element) {
+        const questionData = quizData[currentQuestionIndex];
+        const options = document.querySelectorAll('.option');
+        const nextBtn = document.getElementById('next-btn');
+
+        if (index === questionData.correct) {
+            element.classList.add('correct');
+            score++;
+        } else {
+            element.classList.add('wrong');
+            options[questionData.correct].classList.add('correct');
+        }
+
+        // Disable all options
+        options.forEach(opt => opt.classList.add('disabled'));
+        options.forEach(opt => opt.onclick = null);
+
+        document.getElementById('score-text').innerText = `Score: ${score}`;
+        nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        document.getElementById('score-text').innerText = `Score: 0`;
+        document.getElementById('game-screen').style.display = 'block';
+        document.getElementById('result-screen').style.display = 'none';
+        loadQuestion();
+    }
+
+    // Initialize
+    loadQuestion();
+</script>
+
+</body>
+</html>
